@@ -1,0 +1,33 @@
+package com.doj0.bank_management_api.security.user_detail.service;
+
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import com.doj0.bank_management_api.security.user.repository.UserRepository;
+import com.doj0.bank_management_api.security.user_detail.model.CustomUserDetails;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class CustomUserDetailsService 
+    implements UserDetailsService {
+
+    private final UserRepository userRepository;
+
+    @Override
+    public UserDetails loadUserByUsername(String username) 
+        throws UsernameNotFoundException {
+        
+        return userRepository.findByUsername()
+            .map(CustomUserDetails::new)
+            .orElseThrow(() ->
+                new UsernameNotFoundException(
+                    "User not found"
+                )
+            );
+    }
+
+}
