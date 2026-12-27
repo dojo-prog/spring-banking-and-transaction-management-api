@@ -24,6 +24,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -74,9 +75,19 @@ public class Customer {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @OneToMany(mappedBy = "customer", fetch = FetchType.LAZY)
-    private List<User> users = new ArrayList<>();
+    
+    // Relations
+
+    @OneToOne(mappedBy = "customer", fetch = FetchType.LAZY)
+    private User user; 
 
     @OneToMany(mappedBy = "customer", fetch = FetchType.LAZY)
     private List<BankAccount> bankAccounts = new ArrayList<>();
+
+    public void addAccount(BankAccount account) {
+        if (bankAccounts.contains(account)) return; 
+
+        bankAccounts.add(account);
+        account.setCustomer(this);
+    }
 }
