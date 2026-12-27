@@ -65,18 +65,58 @@ public class BankAccount {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+
+    // Relations
+
     @OneToMany(mappedBy = "account", fetch = FetchType.LAZY)
     private List<LedgerEntry> ledgerEntries = new ArrayList<>();
+
+    public void addLedgerEntry(LedgerEntry entry) {
+        if (ledgerEntries.contains(entry)) return; 
+
+        ledgerEntries.add(entry);
+        entry.setAccount(this);
+    }
 
     @OneToMany(mappedBy = "senderAccount", fetch = FetchType.LAZY)
     private List<FundTransfer> sentTransfers = new ArrayList<>();
 
+    public void addSentTransfer(FundTransfer sentTransfer) {
+        if (sentTransfers.contains(sentTransfer)) return; 
+
+        sentTransfers.add(sentTransfer);
+        sentTransfer.setSenderAccount(this);
+    }
+
     @OneToMany(mappedBy = "recipientAccount", fetch = FetchType.LAZY)
     private List<FundTransfer> receivedTransfers = new ArrayList<>();
+
+    public void addReceivedTransfer(FundTransfer receivedTransfer) {
+        if (receivedTransfers.contains(receivedTransfer)) return; 
+
+        receivedTransfers.add(receivedTransfer);
+        receivedTransfer.setRecipientAccount(this);
+    }
 
     @OneToMany(mappedBy = "account", fetch = FetchType.LAZY)
     private List<TransactionLimit> transactionLimits = new ArrayList<>();
 
+    public void addTransactionLimit(
+        TransactionLimit transactionLimit
+    ) {
+        if (transactionLimits.contains(transactionLimit)) return; 
+
+        transactionLimits.add(transactionLimit);
+        transactionLimit.setAccount(this);
+    }
+
     @OneToMany(mappedBy = "account", fetch = FetchType.LAZY)
     private List<FraudAlert> fraudAlerts = new ArrayList<>();
+
+    public void addFraudAlert(FraudAlert alert) {
+        if (fraudAlerts.contains(alert)) return; 
+
+        fraudAlerts.add(alert);
+        alert.setAccount(this);
+    }
 }
