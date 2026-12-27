@@ -60,6 +60,18 @@ public class FraudRule {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+
+    // Relations
+
     @OneToMany(mappedBy = "fraudRule", fetch = FetchType.LAZY)
     private List<FraudAlert> alerts = new ArrayList<>();
+
+    public void addFraudAlert(
+        FraudAlert alert
+    ) {
+        if (alerts.contains(alert)) return; 
+
+        alerts.add(alert);
+        alert.setFraudRule(this);
+    }
 }

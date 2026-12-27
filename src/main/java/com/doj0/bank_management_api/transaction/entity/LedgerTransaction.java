@@ -58,12 +58,36 @@ public class LedgerTransaction {
     @Column(name = "posted_at")
     private Instant postedAt;
 
+
+    // Relations
+
     @OneToMany(mappedBy = "transaction", fetch = FetchType.LAZY)
     private List<LedgerEntry> entries = new ArrayList<>();
+
+    public void addEntry(LedgerEntry entry) {
+        if (entries.contains(entry)) return; 
+
+        entries.add(entry);
+        entry.setTransaction(this);
+    }
 
     @OneToMany(mappedBy = "ledgerTransaction", fetch = FetchType.LAZY)
     private List<FundTransfer> fundTransfers = new ArrayList<>();
 
+    public void addFundTransfer(FundTransfer transfer) {
+        if (fundTransfers.contains(transfer)) return;
+
+        fundTransfers.add(transfer);
+        transfer.setLedgerTransaction(this);
+    }
+
     @OneToMany(mappedBy = "transaction", fetch = FetchType.LAZY)
     private List<FraudAlert> fraudAlerts = new ArrayList<>();
+
+    public void addFraudAlert(FraudAlert alert) {
+        if (fraudAlerts.contains(alert)) return; 
+
+        fraudAlerts.add(alert);
+        alert.setTransaction(this);
+    }
 }

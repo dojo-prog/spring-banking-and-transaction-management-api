@@ -75,6 +75,16 @@ public class TransactionLimit {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+
+    // Relations
+
     @OneToMany(mappedBy = "limit", fetch = FetchType.LAZY)
     private List<TransactionLimitUsage> usages = new ArrayList<>();
+
+    public void addUsage(TransactionLimitUsage usage) {
+        if (usages.contains(usage)) return;
+
+        usages.add(usage);
+        usage.setLimit(this);
+    }
 }
