@@ -1,16 +1,15 @@
-package com.doj0.bank_management_api.user.entity;
+package com.doj0.bank_management_api.security.user.entity;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import com.doj0.bank_management_api.customer.entity.Customer;
-import com.doj0.bank_management_api.role.entity.UserRole;
-import com.doj0.bank_management_api.user.enums.UserStatus;
+import com.doj0.bank_management_api.security.user.enums.UserStatus;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,8 +20,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -64,6 +64,22 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
-    private List<UserRole> userRoles = new ArrayList<>();
+
+    // Relations
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "user_role",
+        joinColumns = @JoinColumn(name = "user_id"),
+        inverseJoinColumns = @JoinColumn(name = "role_id")
+    )
+    private Set<UserRole> userRoles = new HashSet<>();
+
+    public void addUserRole (UserRole userRole) {
+        userRoles.add(userRole); 
+    }
+
+    public void removeUserRole (UserRole userRole) {
+        userRoles.remove(userRole);
+    }
 }

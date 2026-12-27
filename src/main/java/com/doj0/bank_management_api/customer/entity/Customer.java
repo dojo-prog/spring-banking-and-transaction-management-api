@@ -11,7 +11,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import com.doj0.bank_management_api.account.entity.BankAccount;
 import com.doj0.bank_management_api.customer.enums.CustomerStatus;
-import com.doj0.bank_management_api.user.entity.User;
+import com.doj0.bank_management_api.security.user.entity.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

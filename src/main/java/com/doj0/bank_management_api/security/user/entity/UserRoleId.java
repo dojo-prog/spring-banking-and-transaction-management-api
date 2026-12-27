@@ -1,4 +1,4 @@
-package com.doj0.bank_management_api.role.entity;
+package com.doj0.bank_management_api.security.user.entity;
 
 import java.io.Serializable;
 import java.util.UUID;
@@ -17,11 +17,11 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode
-public class RolePermissionId implements Serializable {
+public class UserRoleId implements Serializable {
+
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     @Column(name = "role_id", nullable = false)
     private UUID roleId;
-
-    @Column(name = "permission_id", nullable = false)
-    private UUID permissionId;
 }

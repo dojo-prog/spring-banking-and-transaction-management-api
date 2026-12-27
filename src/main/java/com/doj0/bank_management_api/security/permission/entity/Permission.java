@@ -1,37 +1,38 @@
-package com.doj0.bank_management_api.role.entity;
+package com.doj0.bank_management_api.security.permission.entity;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import com.doj0.bank_management_api.security.role.entity.RolePermission;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "roles")
+@Table(name = "permissions")
 @Getter
 @Setter
 @NoArgsConstructor
-public class Role {
+public class Permission {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, unique = true, length = 30)
+    @Column(nullable = false, unique = true, length = 100)
     private String name;
 
     @Column(columnDefinition = "text")
@@ -45,9 +46,17 @@ public class Role {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @OneToMany(mappedBy = "role", fetch = FetchType.LAZY)
-    private List<UserRole> userRoles = new ArrayList<>();
 
-    @OneToMany(mappedBy = "role", fetch = FetchType.LAZY)
-    private List<RolePermission> rolePermissions = new ArrayList<>();
+    // Relations
+
+    @ManyToMany(mappedBy = "permission")
+    private Set<RolePermission> rolePermissions = new HashSet<>();
+
+    public void addRolePermission(RolePermission rp) {
+        rolePermissions.add(rp);
+    }
+
+    public void removeRolePermission(RolePermission rp) {
+        rolePermissions.remove(rp);
+    }
 }
