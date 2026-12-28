@@ -131,9 +131,7 @@ public class CustomerService {
             .getAddress();
 
         if (currCustomerAdd == null) {
-            throw new CustomerAddressNotFoundException(
-                "Customer's corresponding address is missing"
-            );
+            throw new CustomerAddressNotFoundException(null);
         }
 
         customerAddressMapper.updateEntity(req, currCustomerAdd);
