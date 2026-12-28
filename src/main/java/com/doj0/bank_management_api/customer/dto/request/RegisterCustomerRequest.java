@@ -15,6 +15,10 @@ import lombok.Setter;
 @Setter
 public class RegisterCustomerRequest {
 
+    @NotBlank(message = "Username is required")
+    @Size(max = 150, message = "Username must be at most 150 characters")
+    private String username;
+
     @NotBlank(message = "First name is required")
     @Size(max = 150, message = "First name must be at most 150 characters")
     private String firstName;
