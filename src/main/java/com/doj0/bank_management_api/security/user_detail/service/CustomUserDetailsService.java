@@ -21,7 +21,7 @@ public class CustomUserDetailsService
     public UserDetails loadUserByUsername(String username) 
         throws UsernameNotFoundException {
         
-        return userRepository.findByUsername()
+        return userRepository.findByUsername(username)
             .map(CustomUserDetails::new)
             .orElseThrow(() ->
                 new UsernameNotFoundException(
