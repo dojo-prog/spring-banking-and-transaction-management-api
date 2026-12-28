@@ -1,5 +1,6 @@
 package com.doj0.bank_management_api.security.user.service;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -14,12 +15,14 @@ import org.springframework.stereotype.Service;
 import com.doj0.bank_management_api.common.exception.custom.user.UserEmailAlreadyExistsException;
 import com.doj0.bank_management_api.common.exception.custom.user.UserNotFoundException;
 import com.doj0.bank_management_api.common.exception.custom.user.UsernameAlreadyExistsException;
+import com.doj0.bank_management_api.security.role.entity.Role;
 import com.doj0.bank_management_api.security.user.dto.request.RegisterUserRequest;
 import com.doj0.bank_management_api.security.user.dto.request.UpdateUserStatusRequest;
 import com.doj0.bank_management_api.security.user.dto.request.UserSearchRequest;
 import com.doj0.bank_management_api.security.user.entity.User;
 import com.doj0.bank_management_api.security.user.mappers.UserMapper;
 import com.doj0.bank_management_api.security.user.repository.UserRepository;
+import com.doj0.bank_management_api.security.user.repository.UserRoleRepository;
 import com.doj0.bank_management_api.security.user.specification.UserSpecification;
 
 import jakarta.transaction.Transactional;
@@ -30,6 +33,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminUserService {
 
     private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
 
     private final PasswordEncoder passwordEncoder;
 
@@ -122,5 +126,16 @@ public class AdminUserService {
         user.setStatus(req.getNewStatus());
 
         return user;
+    }
+
+    public List<Role> getUserRoles(
+        UUID id
+    ) {
+        userRepository.findById(id)
+            .orElseThrow(() -> 
+                new UserNotFoundException(id)
+            );
+
+        return userRoleRepository.findUserRoles(id);
     }
 }
