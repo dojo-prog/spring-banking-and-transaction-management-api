@@ -10,8 +10,12 @@ import com.doj0.bank_management_api.security.user.entity.User;
 public interface UserRepository 
     extends JpaRepository<User, UUID> {
 
-    Optional<User> findByUsername();
+    Optional<User> findByUsername(String username);
 
-    Optional<User> findByEmail();
+    Optional<User> findByEmail(String email);
+
+    boolean existsByUsername(String username);
+
+    boolean existsByEmail(String username);
 
 }
