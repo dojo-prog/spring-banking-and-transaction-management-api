@@ -18,25 +18,32 @@ public class CustomerMapper {
 
     private final CustomerAddressMapper customerAddressMapper;
 
-    public Customer toEntity(RegisterCustomerRequest request) {
+    public Customer toEntity(
+        RegisterCustomerRequest request,
+        String customerNumber
+    ) {
         CustomerAddress address = request.getAddress() == null
             ? null
             : customerAddressMapper.toEntity(request.getAddress());
 
-        return toEntity(request, address);
+        return toEntity(request, address, customerNumber);
     }
 
     public Customer toEntity(
         RegisterCustomerRequest request,
-        CustomerAddress address
+        CustomerAddress address,
+        String customerNumber
     ) {
         Customer entity = new Customer();
+
+        entity.setCustomerNumber(customerNumber);
         entity.setFirstName(request.getFirstName());
         entity.setLastName(request.getLastName());
         entity.setEmail(request.getEmail());
         entity.setPhoneNumber(request.getPhoneNumber());
         entity.setDateOfBirth(request.getDateOfBirth());
         entity.setAddress(address);
+
         return entity;
     }
 
