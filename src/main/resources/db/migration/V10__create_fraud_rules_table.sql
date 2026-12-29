@@ -21,7 +21,7 @@ CREATE TABLE fraud_rules (
         CHECK (type IN (
             'LARGE_TRANSACTION',
             'RAPID_TRANSACTIONS', 
-            'FREQUENT_WITHDRAWAL',
+            'FREQUENT_WITHDRAWALS',
             'FAILED_ATTEMPTS',
             'FLAGGED_RECIPIENT'
         )) 

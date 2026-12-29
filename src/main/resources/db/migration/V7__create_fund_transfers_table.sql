@@ -36,7 +36,7 @@ CREATE TABLE fund_transfers (
         ),
 
     CONSTRAINT chk_fund_transfer_sender_recipient
-        CHECK (sender_account_id <> recipient_account_id)
+        CHECK (sender_account_id <> recipient_account_id),
 
     CONSTRAINT chk_fund_transfer_amount
         CHECK (amount > 0), 

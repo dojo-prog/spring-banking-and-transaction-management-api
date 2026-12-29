@@ -10,7 +10,7 @@ CREATE TABLE customers (
 
     date_of_birth DATE NOT NULL, 
 
-    address_id NOT NULL 
+    address_id UUID NOT NULL 
         REFERENCES customer_addresses(id)
         ON DELETE RESTRICT, 
 
