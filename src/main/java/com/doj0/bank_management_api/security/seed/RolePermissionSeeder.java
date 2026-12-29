@@ -42,6 +42,7 @@ public class RolePermissionSeeder
         LoggerFactory.getLogger(RolePermissionSeeder.class);
 
     private static final Set<String> CUSTOMER_PERMISSIONS = Set.of(
+        "ACCOUNT_CREATE",
         "ACCOUNT_READ",
         "ACCOUNT_BALANCE_READ",
         "DEPOSIT_CREATE",
@@ -52,6 +53,7 @@ public class RolePermissionSeeder
         "TRANSFER_READ",
         "TRANSFER_CANCEL",
         "TRANSACTION_READ",
+        "LEDGER_ENTRY_READ",
         "STATEMENT_READ",
         "STATEMENT_DOWNLOAD"
     );
