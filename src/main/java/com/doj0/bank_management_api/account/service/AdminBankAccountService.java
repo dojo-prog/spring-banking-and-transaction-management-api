@@ -1,5 +1,6 @@
 package com.doj0.bank_management_api.account.service;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -10,11 +11,16 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import com.doj0.bank_management_api.account.dto.request.BankAccountSearchRequest;
+import com.doj0.bank_management_api.account.dto.request.UpdateAccountStatusRequest;
 import com.doj0.bank_management_api.account.entity.BankAccount;
+import com.doj0.bank_management_api.account.enums.BankAccountStatus;
 import com.doj0.bank_management_api.account.repository.BankAccountRepository;
 import com.doj0.bank_management_api.account.specification.BankAccountSpecification;
+import com.doj0.bank_management_api.account.validation.BankAccountValidation;
+import com.doj0.bank_management_api.common.exception.custom.account.AccountClosureNotAllowedException;
 import com.doj0.bank_management_api.common.exception.custom.account.BankAccountNotFoundException;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -80,5 +86,33 @@ public class AdminBankAccountService {
             .orElseThrow(() ->
                 new BankAccountNotFoundException(id)
             );
+    }
+
+    @Transactional
+    public BankAccount updateAccountStatus(
+        UUID id,
+        UpdateAccountStatusRequest req
+    ) {
+        BankAccount account = accountRepository.findByIdForUpdate(id)
+            .orElseThrow(() ->
+                new BankAccountNotFoundException(id)
+            );
+
+        BankAccountValidation.validateStatusTransition(
+            account.getStatus(),
+            req.getNewStatus()
+        );
+
+        if (req.getNewStatus() == BankAccountStatus.CLOSED
+            && account.getBalance().compareTo(BigDecimal.ZERO) != 0) {
+            throw new AccountClosureNotAllowedException(
+                id,
+                account.getBalance()
+            );
+        }
+
+        account.setStatus(req.getNewStatus());
+
+        return account;
     }
 }
