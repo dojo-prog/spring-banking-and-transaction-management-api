@@ -10,15 +10,13 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import com.doj0.bank_management_api.security.user.entity.UserRole;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -52,7 +50,7 @@ public class Role {
 
     // Relations
 
-    @ManyToMany(mappedBy = "role")
+    @OneToMany(mappedBy = "role")
     private Set<UserRole> userRoles = new HashSet<>();
 
     public void addUserRole (UserRole userRole) {
@@ -63,11 +61,10 @@ public class Role {
         userRoles.remove(userRole);
     }
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "role_permission",
-        joinColumns = @JoinColumn(name = "role_id"),
-        inverseJoinColumns = @JoinColumn(name = "permission_id")
+    @OneToMany(
+        mappedBy = "role",
+        cascade = CascadeType.ALL,
+        orphanRemoval = true
     )
     private Set<RolePermission> rolePermissions = new HashSet<>();
 
