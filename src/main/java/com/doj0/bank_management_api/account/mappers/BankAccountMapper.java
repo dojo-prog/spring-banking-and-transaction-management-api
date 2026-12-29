@@ -1,11 +1,15 @@
 package com.doj0.bank_management_api.account.mappers;
 
+import java.math.BigDecimal;
+
 import org.springframework.stereotype.Component;
 
 import com.doj0.bank_management_api.account.dto.reference.BankAccountReference;
 import com.doj0.bank_management_api.account.dto.request.UpdateAccountStatusRequest;
 import com.doj0.bank_management_api.account.dto.response.BankAccountResponse;
 import com.doj0.bank_management_api.account.entity.BankAccount;
+import com.doj0.bank_management_api.account.enums.BankAccountStatus;
+import com.doj0.bank_management_api.customer.entity.Customer;
 import com.doj0.bank_management_api.customer.mappers.CustomerMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -15,6 +19,21 @@ import lombok.RequiredArgsConstructor;
 public class BankAccountMapper {
 
     private final CustomerMapper customerMapper;
+
+    public BankAccount toEntity(
+        String accountNumber,
+        Customer customer
+    ) {
+
+        BankAccount account = new BankAccount();
+
+        account.setAccountNumber(accountNumber);
+        account.setCustomer(customer);
+        account.setBalance(BigDecimal.ZERO);
+        account.setStatus(BankAccountStatus.PENDING);
+
+        return account;
+    }
 
     public void updateEntityStatus(
         UpdateAccountStatusRequest request,

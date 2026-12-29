@@ -24,4 +24,6 @@ public interface BankAccountRepository
     Optional<BankAccount> findByIdAndCustomerIdForUpdate(UUID accountId, UUID customerId);    
 
     boolean existsByAccountNumber(String accountNumber);
+
+    long countByCustomerId(UUID customerId);
 }

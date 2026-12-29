@@ -1,14 +1,11 @@
 package com.doj0.bank_management_api.customer.service;
 
-import java.math.BigDecimal;
 import java.util.Locale;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.doj0.bank_management_api.account.entity.BankAccount;
-import com.doj0.bank_management_api.account.repository.BankAccountRepository;
 import com.doj0.bank_management_api.common.exception.custom.customer.CustomerAddressNotFoundException;
 import com.doj0.bank_management_api.common.exception.custom.user.UserEmailAlreadyExistsException;
 import com.doj0.bank_management_api.common.exception.custom.user.UsernameAlreadyExistsException;
@@ -37,7 +34,6 @@ public class CustomerService {
     private final CustomerRepository customerRepository;
     private final CustomerAddressRepository addressRepository;
     private final UserRepository userRepository;
-    private final BankAccountRepository accountRepository;
 
     private final PasswordEncoder passwordEncoder;
 
@@ -104,15 +100,6 @@ public class CustomerService {
             )
         );
 
-        // Register Account
-        BankAccount account =  new BankAccount
-        ();
-        account.setAccountNumber(generateAccountNumber());
-        account.setBalance(BigDecimal.ZERO);
-        account.setCustomer(customer);
-
-        accountRepository.save(account);
-
         return customer;
     }
 
@@ -146,13 +133,6 @@ public class CustomerService {
         return RandomNumberGenerator.generateUniqueNumber(
             12,
             customerRepository::existsByCustomerNumber
-        );
-    }
-
-    private String generateAccountNumber() {
-        return RandomNumberGenerator.generateUniqueNumber(
-            12,
-            accountRepository::existsByAccountNumber
         );
     }
 }
