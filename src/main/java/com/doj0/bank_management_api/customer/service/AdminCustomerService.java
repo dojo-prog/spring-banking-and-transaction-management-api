@@ -21,6 +21,7 @@ import com.doj0.bank_management_api.customer.repository.CustomerRepository;
 import com.doj0.bank_management_api.customer.specification.CustomerSpecification;
 import com.doj0.bank_management_api.customer.validation.CustomerValidator;
 
+import jakarta.persistence.criteria.JoinType;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -34,8 +35,14 @@ public class AdminCustomerService {
         CustomerSearchRequest req
     ) {
 
-        Specification<Customer> spec = 
-            (root, query, cb) -> cb.equal(root.get("role"), "CUSTOMER");
+        Specification<Customer> spec =
+            (root, query, cb) -> {
+                var user = root.join("user", JoinType.INNER);
+                var userRoles = user.join("userRoles", JoinType.INNER);
+                var role = userRoles.join("role", JoinType.INNER);
+
+                return cb.equal(role.get("name"), "CUSTOMER");
+            };
 
         if (req.getKeyword() != null) {
             spec = spec.and(
