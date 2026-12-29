@@ -15,6 +15,8 @@ import lombok.Setter;
 public class TransactionSearchRequest
     extends PaginatedSearch {
 
+    private String keyword;
+
     private LedgerTransactionType type;
 
     private LedgerTransactionStatus status; 
