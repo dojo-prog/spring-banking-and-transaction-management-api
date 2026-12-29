@@ -7,6 +7,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.doj0.bank_management_api.common.exception.custom.customer.CustomerAddressNotFoundException;
+import com.doj0.bank_management_api.common.exception.custom.role.RoleNotFoundException;
+import com.doj0.bank_management_api.common.exception.custom.role.UserRoleAlreadyAssignedException;
 import com.doj0.bank_management_api.common.exception.custom.user.UserEmailAlreadyExistsException;
 import com.doj0.bank_management_api.common.exception.custom.user.UsernameAlreadyExistsException;
 import com.doj0.bank_management_api.common.util.RandomNumberGenerator;
@@ -19,9 +21,15 @@ import com.doj0.bank_management_api.customer.mappers.CustomerAddressMapper;
 import com.doj0.bank_management_api.customer.mappers.CustomerMapper;
 import com.doj0.bank_management_api.customer.repository.CustomerAddressRepository;
 import com.doj0.bank_management_api.customer.repository.CustomerRepository;
+import com.doj0.bank_management_api.security.role.entity.Role;
+import com.doj0.bank_management_api.security.role.repository.RoleRepository;
 import com.doj0.bank_management_api.security.user.dto.request.RegisterUserRequest;
+import com.doj0.bank_management_api.security.user.entity.User;
+import com.doj0.bank_management_api.security.user.entity.UserRoleId;
 import com.doj0.bank_management_api.security.user.mappers.UserMapper;
+import com.doj0.bank_management_api.security.user.mappers.UserRoleMapper;
 import com.doj0.bank_management_api.security.user.repository.UserRepository;
+import com.doj0.bank_management_api.security.user.repository.UserRoleRepository;
 import com.doj0.bank_management_api.security.user_detail.model.CustomUserDetails;
 
 import jakarta.transaction.Transactional;
@@ -34,12 +42,15 @@ public class CustomerService {
     private final CustomerRepository customerRepository;
     private final CustomerAddressRepository addressRepository;
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final UserRoleRepository userRoleRepository;
 
     private final PasswordEncoder passwordEncoder;
 
     private final CustomerAddressMapper customerAddressMapper;
     private final CustomerMapper customerMapper;
     private final UserMapper userMapper;
+    private final UserRoleMapper userRoleMapper;
 
     @Transactional
     public Customer register(
@@ -92,7 +103,7 @@ public class CustomerService {
         userRequest.setUsername(username);
         userRequest.setEmail(email);
 
-        userRepository.save(
+        User savedUser = userRepository.save(
             userMapper.toEntity(
                 userRequest, 
                 passwordEncoder.encode(req.getPassword()),
@@ -100,6 +111,8 @@ public class CustomerService {
             )
         );
 
+        addCustomerRole(savedUser);
+            
         return customer;
     }
 
@@ -133,6 +146,29 @@ public class CustomerService {
         return RandomNumberGenerator.generateUniqueNumber(
             12,
             customerRepository::existsByCustomerNumber
+        );
+    }
+
+    private void addCustomerRole(User user) {
+        Role customerRole = roleRepository.findByName("CUSTOMER")
+            .orElseThrow(() -> 
+                new RoleNotFoundException("CUSTOMER")
+            );
+
+        UserRoleId userRoleId = new UserRoleId(
+            user.getId(),
+            customerRole.getId()
+        );
+
+        if (userRoleRepository.existsById(userRoleId)) {
+            throw new UserRoleAlreadyAssignedException(
+                user.getUsername(), 
+                customerRole.getName()
+            );
+        }
+
+        userRoleRepository.save(
+            userRoleMapper.toEntity(user, customerRole)
         );
     }
 }
