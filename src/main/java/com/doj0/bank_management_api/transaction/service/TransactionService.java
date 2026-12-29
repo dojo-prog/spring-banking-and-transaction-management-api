@@ -3,6 +3,11 @@ package com.doj0.bank_management_api.transaction.service;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +22,7 @@ import com.doj0.bank_management_api.common.exception.custom.transfer.SelfTransfe
 import com.doj0.bank_management_api.security.auth.service.AuthService;
 import com.doj0.bank_management_api.security.user.entity.User;
 import com.doj0.bank_management_api.transaction.dto.request.DepositRequest;
+import com.doj0.bank_management_api.transaction.dto.request.TransactionSearchRequest;
 import com.doj0.bank_management_api.transaction.dto.request.TransferRequest;
 import com.doj0.bank_management_api.transaction.dto.request.WithdrawalRequest;
 import com.doj0.bank_management_api.transaction.entity.LedgerEntry;
@@ -28,6 +34,7 @@ import com.doj0.bank_management_api.transaction.mappers.LedgerEntryMapper;
 import com.doj0.bank_management_api.transaction.mappers.LedgerTransactionMapper;
 import com.doj0.bank_management_api.transaction.repository.LedgerEntryRepository;
 import com.doj0.bank_management_api.transaction.repository.LedgerTransactionRepository;
+import com.doj0.bank_management_api.transaction.specification.TransactionSpecification;
 import com.doj0.bank_management_api.transfer.entity.FundTransfer;
 import com.doj0.bank_management_api.transfer.enums.FundTransferStatus;
 import com.doj0.bank_management_api.transfer.mappers.FundTransferMapper;
@@ -189,6 +196,43 @@ public class TransactionService {
         );
 
         return savedTransaction;
+    }
+
+    public Page<LedgerTransaction> getCustomerTransactions(
+        Authentication authentication,
+        TransactionSearchRequest req
+    ) {
+        User user = authService.getCurrentUser(authentication);
+
+        Specification<LedgerTransaction> spec =
+            (root, query, cb) -> cb.conjunction();
+
+        if (req.getType() != null) {
+            spec = spec.and(
+                TransactionSpecification.hasType(req.getType())
+            );
+        }
+
+        if (req.getStatus() != null) {
+            spec = spec.and(
+                TransactionSpecification.hasStatus(req.getStatus())
+            );
+        }
+
+        Pageable pageable = PageRequest.of(
+            req.getPage(),
+            req.getSize(),
+            Sort.by(
+                req.getDirection(),
+                req.getSortBy().getField()
+            )
+        );
+
+        return transactionRepository.findCustomerTransactions(
+            user.getCustomer().getId(),
+            spec,
+            pageable
+        );
     }
 
 
