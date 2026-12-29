@@ -10,6 +10,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.doj0.bank_management_api.account.entity.BankAccount;
 import com.doj0.bank_management_api.account.enums.BankAccountStatus;
@@ -19,6 +21,7 @@ import com.doj0.bank_management_api.common.exception.custom.account.BankAccountN
 import com.doj0.bank_management_api.common.exception.custom.account.BankAccountNotFoundException;
 import com.doj0.bank_management_api.common.exception.custom.account.InsufficientFundsException;
 import com.doj0.bank_management_api.common.exception.custom.transfer.SelfTransferNotAllowedException;
+import com.doj0.bank_management_api.fraud.service.FraudDetectionService;
 import com.doj0.bank_management_api.limit.enums.TransactionLimitType;
 import com.doj0.bank_management_api.limit.service.TransactionLimitService;
 import com.doj0.bank_management_api.security.auth.service.AuthService;
@@ -56,6 +59,7 @@ public class TransactionService {
 
     private final AuthService authService;
     private final TransactionLimitService limitService;
+    private final FraudDetectionService fraudDetectionService;
 
     private final LedgerTransactionMapper transactionMapper;
     private final LedgerEntryMapper entryMapper;
@@ -73,26 +77,46 @@ public class TransactionService {
             req.getAccountId(),
             user.getCustomer().getId()
         );
-        validateAccountActive(account);
-        limitService.enforceLimits(
-            account,
-            TransactionLimitType.DEPOSIT,
-            req.getAmount()
-        );
 
-        LedgerTransaction savedTransaction = saveTransaction(
-            LedgerTransactionType.DEPOSIT,
-            "Internal Deposit"
-        );
+        LedgerTransaction savedTransaction;
 
-        saveEntry(
+        try {
+            validateAccountActive(account);
+            limitService.enforceLimits(
+                account,
+                TransactionLimitType.DEPOSIT,
+                req.getAmount()
+            );
+
+            savedTransaction = saveTransaction(
+                LedgerTransactionType.DEPOSIT,
+                "Internal Deposit"
+            );
+
+            saveEntry(
+                savedTransaction,
+                account,
+                LedgerEntryType.CREDIT,
+                req.getAmount()
+            );
+
+            account.setBalance(account.getBalance().add(req.getAmount()));
+        } catch (RuntimeException ex) {
+            recordFailedAttempt(
+                account.getId(),
+                LedgerTransactionType.DEPOSIT,
+                req.getAmount(),
+                ex
+            );
+            throw ex;
+        }
+
+        fraudDetectionService.evaluate(
             savedTransaction,
             account,
-            LedgerEntryType.CREDIT,
-            req.getAmount()
+            req.getAmount(),
+            null
         );
-
-        account.setBalance(account.getBalance().add(req.getAmount()));
 
         return savedTransaction;
     }
@@ -109,27 +133,49 @@ public class TransactionService {
             req.getAccountId(),
             user.getCustomer().getId()
         );
-        validateAccountActive(account);
-        validateSufficientFunds(account, req.getAmount());
-        limitService.enforceLimits(
-            account,
-            TransactionLimitType.WITHDRAWAL,
-            req.getAmount()
-        );
 
-        LedgerTransaction savedTransaction = saveTransaction(
-            LedgerTransactionType.WITHDRAWAL,
-            "Internal Withdrawal"
-        );
+        LedgerTransaction savedTransaction;
 
-        saveEntry(
+        try {
+            validateAccountActive(account);
+            validateSufficientFunds(account, req.getAmount());
+            limitService.enforceLimits(
+                account,
+                TransactionLimitType.WITHDRAWAL,
+                req.getAmount()
+            );
+
+            savedTransaction = saveTransaction(
+                LedgerTransactionType.WITHDRAWAL,
+                "Internal Withdrawal"
+            );
+
+            saveEntry(
+                savedTransaction,
+                account,
+                LedgerEntryType.DEBIT,
+                req.getAmount()
+            );
+
+            account.setBalance(
+                account.getBalance().subtract(req.getAmount())
+            );
+        } catch (RuntimeException ex) {
+            recordFailedAttempt(
+                account.getId(),
+                LedgerTransactionType.WITHDRAWAL,
+                req.getAmount(),
+                ex
+            );
+            throw ex;
+        }
+
+        fraudDetectionService.evaluate(
             savedTransaction,
             account,
-            LedgerEntryType.DEBIT,
-            req.getAmount()
+            req.getAmount(),
+            null
         );
-
-        account.setBalance(account.getBalance().subtract(req.getAmount()));
 
         return savedTransaction;
     }
@@ -165,52 +211,71 @@ public class TransactionService {
             );
         }
 
-        validateAccountActive(userAccount);
-        validateAccountActive(recipientAccount);
-        validateSufficientFunds(userAccount, req.getAmount());
-        limitService.enforceLimits(
-            userAccount,
-            TransactionLimitType.TRANSFER,
-            req.getAmount()
-        );
+        LedgerTransaction savedTransaction;
 
-        UUID referenceNumber = UUID.randomUUID();
+        try {
+            validateAccountActive(userAccount);
+            validateAccountActive(recipientAccount);
+            validateSufficientFunds(userAccount, req.getAmount());
+            limitService.enforceLimits(
+                userAccount,
+                TransactionLimitType.TRANSFER,
+                req.getAmount()
+            );
 
-        LedgerTransaction savedTransaction = saveTransaction(
-            referenceNumber,
-            LedgerTransactionType.TRANSFER,
-            "Internal Transfer"
-        );
+            UUID referenceNumber = UUID.randomUUID();
 
-        saveEntry(
+            savedTransaction = saveTransaction(
+                referenceNumber,
+                LedgerTransactionType.TRANSFER,
+                "Internal Transfer"
+            );
+
+            saveEntry(
+                savedTransaction,
+                userAccount,
+                LedgerEntryType.DEBIT,
+                req.getAmount()
+            );
+
+            saveEntry(
+                savedTransaction,
+                recipientAccount,
+                LedgerEntryType.CREDIT,
+                req.getAmount()
+            );
+
+            FundTransfer fundTransfer = fundTransferMapper.toEntity(
+                referenceNumber,
+                userAccount,
+                recipientAccount,
+                savedTransaction,
+                req.getAmount(),
+                FundTransferStatus.COMPLETED
+            );
+            fundTransferRepository.save(fundTransfer);
+
+            userAccount.setBalance(
+                userAccount.getBalance().subtract(req.getAmount())
+            );
+            recipientAccount.setBalance(
+                recipientAccount.getBalance().add(req.getAmount())
+            );
+        } catch (RuntimeException ex) {
+            recordFailedAttempt(
+                userAccount.getId(),
+                LedgerTransactionType.TRANSFER,
+                req.getAmount(),
+                ex
+            );
+            throw ex;
+        }
+
+        fraudDetectionService.evaluate(
             savedTransaction,
             userAccount,
-            LedgerEntryType.DEBIT,
-            req.getAmount()
-        );
-
-        saveEntry(
-            savedTransaction,
-            recipientAccount,
-            LedgerEntryType.CREDIT,
-            req.getAmount()
-        );
-
-        FundTransfer fundTransfer = fundTransferMapper.toEntity(
-            referenceNumber,
-            userAccount,
-            recipientAccount,
-            savedTransaction,
             req.getAmount(),
-            FundTransferStatus.COMPLETED
-        );
-        fundTransferRepository.save(fundTransfer);
-
-        userAccount.setBalance(
-            userAccount.getBalance().subtract(req.getAmount())
-        );
-        recipientAccount.setBalance(
-            recipientAccount.getBalance().add(req.getAmount())
+            recipientAccount
         );
 
         return savedTransaction;
@@ -342,5 +407,49 @@ public class TransactionService {
         transaction.addEntry(savedEntry);
 
         return savedEntry;
+    }
+
+    private void recordFailedAttempt(
+        UUID accountId,
+        LedgerTransactionType type,
+        BigDecimal amount,
+        RuntimeException ex
+    ) {
+        String reason = ex.getMessage();
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status != STATUS_ROLLED_BACK) {
+                            return;
+                        }
+
+                        try {
+                            fraudDetectionService.recordFailedAttempt(
+                                accountId,
+                                type,
+                                amount,
+                                reason
+                            );
+                        } catch (RuntimeException ignored) {
+                        }
+                    }
+                }
+            );
+
+            return;
+        }
+
+        try {
+            fraudDetectionService.recordFailedAttempt(
+                accountId,
+                type,
+                amount,
+                reason
+            );
+        } catch (RuntimeException ignored) {
+        }
     }
 }
