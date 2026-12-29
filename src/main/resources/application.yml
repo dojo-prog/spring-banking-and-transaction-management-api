@@ -41,3 +41,7 @@ jwt:
   jwt_secret: ${JWT_SECRET}
   access_expiration: 900000
   refresh_expiration: 86400000
+
+app:
+  seed:
+    role-permissions-enabled: true

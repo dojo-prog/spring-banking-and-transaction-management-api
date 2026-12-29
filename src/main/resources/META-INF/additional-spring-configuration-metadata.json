@@ -14,6 +14,11 @@
       "name": "jwt.refresh_expiration",
       "type": "java.lang.String",
       "description": "A description for 'jwt.refresh_expiration'"
+    },
+    {
+      "name": "app.seed.role-permissions-enabled",
+      "type": "java.lang.String",
+      "description": "A description for 'app.seed.role-permissions-enabled'"
     }
   ]
 }
