@@ -7,6 +7,7 @@ import com.doj0.bank_management_api.account.dto.reference.BankAccountReference;
 import com.doj0.bank_management_api.fraud.dto.reference.FraudRuleReference;
 import com.doj0.bank_management_api.fraud.enums.FraudAlertStatus;
 import com.doj0.bank_management_api.fraud.enums.FraudRiskLevel;
+import com.doj0.bank_management_api.security.user.dto.reference.UserReference;
 import com.doj0.bank_management_api.transaction.dto.reference.LedgerTransactionReference;
 
 public record FraudAlertResponse(
@@ -18,5 +19,6 @@ public record FraudAlertResponse(
     FraudAlertStatus status,
     String description,
     Instant createdAt,
-    Instant reviewedAt
+    Instant reviewedAt,
+    UserReference reviewer
 ) {}
