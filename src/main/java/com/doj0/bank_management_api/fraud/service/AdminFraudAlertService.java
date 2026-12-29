@@ -1,5 +1,8 @@
 package com.doj0.bank_management_api.fraud.service;
 
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -11,15 +14,26 @@ import org.springframework.stereotype.Service;
 
 import com.doj0.bank_management_api.common.exception.custom.fraud.FraudAlertNotFoundException;
 import com.doj0.bank_management_api.fraud.dto.request.FraudAlertSearchRequest;
+import com.doj0.bank_management_api.fraud.dto.request.UpdateFraudAlertStatusRequest;
 import com.doj0.bank_management_api.fraud.entity.FraudAlert;
+import com.doj0.bank_management_api.fraud.enums.FraudAlertStatus;
 import com.doj0.bank_management_api.fraud.repository.FraudAlertRepository;
 import com.doj0.bank_management_api.fraud.specification.FraudAlertSpecification;
+import com.doj0.bank_management_api.fraud.validation.FraudAlertValidator;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class AdminFraudAlertService {
+
+    private static final Set<FraudAlertStatus> RESOLVED_STATUSES =
+        EnumSet.of(
+            FraudAlertStatus.CONFIRMED,
+            FraudAlertStatus.FALSE_POSITIVE,
+            FraudAlertStatus.DISMISSED
+        );
 
     private final FraudAlertRepository fraudAlertRepository;
 
@@ -96,5 +110,30 @@ public class AdminFraudAlertService {
             .orElseThrow(() ->
                 new FraudAlertNotFoundException(id)
             );
+    }
+
+    @Transactional
+    public FraudAlert updateAlertStatus(
+        UUID id,
+        UpdateFraudAlertStatusRequest req
+    ) {
+        FraudAlert alert = fraudAlertRepository.findById(id)
+            .orElseThrow(() ->
+                new FraudAlertNotFoundException(id)
+            );
+
+        FraudAlertValidator.validateStatusTransition(
+            id,
+            alert.getStatus(),
+            req.getNewStatus()
+        );
+
+        alert.setStatus(req.getNewStatus());
+
+        if (RESOLVED_STATUSES.contains(req.getNewStatus())) {
+            alert.setReviewedAt(Instant.now());
+        }
+
+        return fraudAlertRepository.save(alert);
     }
 }
