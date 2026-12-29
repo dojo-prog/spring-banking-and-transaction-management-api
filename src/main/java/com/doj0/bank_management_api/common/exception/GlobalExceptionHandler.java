@@ -292,22 +292,6 @@ public class GlobalExceptionHandler {
         );
     }
 
-
-    // Fallback Exception Handler
-
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleUnexpectedException(
-        Exception ex,
-        HttpServletRequest req
-    ) {
-        return sendErrorRes(
-            new RuntimeException("An unexpected error occurred"),
-            HttpStatus.INTERNAL_SERVER_ERROR,
-            req,
-            null
-        );
-    }
-    
     // Helper
 
     private ResponseEntity<ErrorResponse> sendErrorRes(
