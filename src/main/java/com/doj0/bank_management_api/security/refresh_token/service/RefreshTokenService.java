@@ -25,10 +25,10 @@ import lombok.RequiredArgsConstructor;
 public class RefreshTokenService {
 
     private final RefreshTokenRepository repository; 
-    private final SecureRandom secureRandom;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${jwt.refresh_expiration}")
-    private final long refreshExpiration;
+    private long refreshExpiration;
 
 
     @Transactional
