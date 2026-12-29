@@ -23,6 +23,11 @@ public interface TransactionLimitRepository
         TransactionLimitPeriod period
     );
 
+    List<TransactionLimit> findByAccountIdAndType(
+        UUID accountId,
+        TransactionLimitType type
+    );
+
     default List<TransactionLimit> saveAll(
         BankAccount account,
         Iterable<TransactionLimit> limits

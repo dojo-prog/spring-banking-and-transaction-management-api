@@ -19,6 +19,8 @@ import com.doj0.bank_management_api.common.exception.custom.account.BankAccountN
 import com.doj0.bank_management_api.common.exception.custom.account.BankAccountNotFoundException;
 import com.doj0.bank_management_api.common.exception.custom.account.InsufficientFundsException;
 import com.doj0.bank_management_api.common.exception.custom.transfer.SelfTransferNotAllowedException;
+import com.doj0.bank_management_api.limit.enums.TransactionLimitType;
+import com.doj0.bank_management_api.limit.service.TransactionLimitService;
 import com.doj0.bank_management_api.security.auth.service.AuthService;
 import com.doj0.bank_management_api.security.user.entity.User;
 import com.doj0.bank_management_api.transaction.dto.request.DepositRequest;
@@ -53,6 +55,7 @@ public class TransactionService {
     private final FundTransferRepository fundTransferRepository;
 
     private final AuthService authService;
+    private final TransactionLimitService limitService;
 
     private final LedgerTransactionMapper transactionMapper;
     private final LedgerEntryMapper entryMapper;
@@ -71,6 +74,11 @@ public class TransactionService {
             user.getCustomer().getId()
         );
         validateAccountActive(account);
+        limitService.enforceLimits(
+            account,
+            TransactionLimitType.DEPOSIT,
+            req.getAmount()
+        );
 
         LedgerTransaction savedTransaction = saveTransaction(
             LedgerTransactionType.DEPOSIT,
@@ -103,6 +111,11 @@ public class TransactionService {
         );
         validateAccountActive(account);
         validateSufficientFunds(account, req.getAmount());
+        limitService.enforceLimits(
+            account,
+            TransactionLimitType.WITHDRAWAL,
+            req.getAmount()
+        );
 
         LedgerTransaction savedTransaction = saveTransaction(
             LedgerTransactionType.WITHDRAWAL,
@@ -155,6 +168,11 @@ public class TransactionService {
         validateAccountActive(userAccount);
         validateAccountActive(recipientAccount);
         validateSufficientFunds(userAccount, req.getAmount());
+        limitService.enforceLimits(
+            userAccount,
+            TransactionLimitType.TRANSFER,
+            req.getAmount()
+        );
 
         UUID referenceNumber = UUID.randomUUID();
 
