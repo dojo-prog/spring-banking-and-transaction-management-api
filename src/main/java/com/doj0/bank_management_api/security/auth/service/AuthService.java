@@ -9,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 
+import com.doj0.bank_management_api.common.exception.custom.user.UserNotFoundException;
 import com.doj0.bank_management_api.security.auth.dto.request.LoginRequest;
 import com.doj0.bank_management_api.security.auth.dto.request.RefreshTokenRequest;
 import com.doj0.bank_management_api.security.auth.dto.response.AuthResponse;
@@ -17,6 +18,7 @@ import com.doj0.bank_management_api.security.jwt.service.JwtService;
 import com.doj0.bank_management_api.security.refresh_token.service.RefreshTokenService;
 import com.doj0.bank_management_api.security.user.entity.User;
 import com.doj0.bank_management_api.security.user.mappers.UserMapper;
+import com.doj0.bank_management_api.security.user.repository.UserRepository;
 import com.doj0.bank_management_api.security.user_detail.model.CustomUserDetails;
 
 import jakarta.transaction.Transactional;
@@ -25,6 +27,8 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+
+    private final UserRepository userRepository;
 
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService; 
@@ -58,9 +62,14 @@ public class AuthService {
             )
         );
 
+        User userByEmail = userRepository.findByEmail(email)
+            .orElseThrow(() -> 
+                new UserNotFoundException(email)
+            );
+
         CustomUserDetails userDetails = 
             (CustomUserDetails) userDetailsService
-                .loadUserByUsername(email);
+                .loadUserByUsername(userByEmail.getUsername());
 
         User user = userDetails.getUser();
 
