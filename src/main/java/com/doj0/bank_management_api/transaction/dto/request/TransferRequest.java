@@ -12,6 +12,9 @@ import lombok.Setter;
 @Setter
 public class TransferRequest {
 
+    @NotNull(message = "Account ID is required")
+    private UUID accountId;
+
     @NotNull(message = "Recipient account ID is required")
     private UUID recipientAccountId;
 
