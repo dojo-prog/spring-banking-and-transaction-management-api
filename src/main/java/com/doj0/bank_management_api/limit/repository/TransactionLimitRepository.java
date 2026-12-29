@@ -2,15 +2,24 @@ package com.doj0.bank_management_api.limit.repository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.doj0.bank_management_api.account.entity.BankAccount;
 import com.doj0.bank_management_api.limit.entity.TransactionLimit;
+import com.doj0.bank_management_api.limit.enums.TransactionLimitPeriod;
+import com.doj0.bank_management_api.limit.enums.TransactionLimitType;
 
 public interface TransactionLimitRepository 
     extends JpaRepository<TransactionLimit, UUID> {
+
+    Optional<TransactionLimit> findByAccountIdAndTypeAndPeriod(
+        UUID accountId,
+        TransactionLimitType type,
+        TransactionLimitPeriod period
+    );
 
     default List<TransactionLimit> saveAll(
         BankAccount account,

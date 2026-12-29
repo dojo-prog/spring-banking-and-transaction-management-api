@@ -8,6 +8,8 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import com.doj0.bank_management_api.account.entity.BankAccount;
+import com.doj0.bank_management_api.common.exception.custom.limit.TransactionLimitNotFoundException;
+import com.doj0.bank_management_api.limit.dto.request.UpdateTransactionLimitRequest;
 import com.doj0.bank_management_api.limit.entity.TransactionLimit;
 import com.doj0.bank_management_api.limit.enums.TransactionLimitPeriod;
 import com.doj0.bank_management_api.limit.enums.TransactionLimitType;
@@ -52,5 +54,25 @@ public class TransactionLimitService {
         }
 
         return limitRepository.saveAll(account, limits);
+    }
+
+    @Transactional
+    public TransactionLimit updateTransactionLimit(
+        UpdateTransactionLimitRequest req
+    ) {
+        TransactionLimit limit = limitRepository
+            .findByAccountIdAndTypeAndPeriod(
+                req.getAccountId(),
+                req.getType(),
+                req.getPeriod()
+            )
+            .orElseThrow(() ->
+                new TransactionLimitNotFoundException(req.getAccountId())
+            );
+
+        limit.setLimitAmount(req.getLimitAmount());
+        limit.setEnabled(req.isEnabled());
+
+        return limitRepository.save(limit);
     }
 }
