@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import com.doj0.bank_management_api.account.entity.BankAccount;
 import com.doj0.bank_management_api.fraud.enums.FraudAlertStatus;
 import com.doj0.bank_management_api.fraud.enums.FraudRiskLevel;
+import com.doj0.bank_management_api.security.user.entity.User;
 import com.doj0.bank_management_api.transaction.entity.LedgerTransaction;
 
 import jakarta.persistence.Column;
@@ -74,4 +75,8 @@ public class FraudAlert {
 
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reviewer_id")
+    private User reviewer;
 }
