@@ -4,6 +4,7 @@ import java.util.Locale;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,15 @@ public class AuthService {
     private final JwtService jwtService;
 
     private final UserMapper userMapper;
+
+    public User getCurrentUser(
+        Authentication authentication
+    ) {
+        CustomUserDetails userDetails = 
+            (CustomUserDetails) authentication.getPrincipal();
+
+        return  userDetails.getUser();
+    }
 
     public AuthResponse login(
         LoginRequest req
