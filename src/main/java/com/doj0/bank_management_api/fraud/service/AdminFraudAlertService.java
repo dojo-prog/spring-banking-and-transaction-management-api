@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import com.doj0.bank_management_api.common.exception.custom.fraud.FraudAlertNotFoundException;
@@ -20,6 +21,8 @@ import com.doj0.bank_management_api.fraud.enums.FraudAlertStatus;
 import com.doj0.bank_management_api.fraud.repository.FraudAlertRepository;
 import com.doj0.bank_management_api.fraud.specification.FraudAlertSpecification;
 import com.doj0.bank_management_api.fraud.validation.FraudAlertValidator;
+import com.doj0.bank_management_api.security.auth.service.AuthService;
+import com.doj0.bank_management_api.security.user.entity.User;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +39,7 @@ public class AdminFraudAlertService {
         );
 
     private final FraudAlertRepository fraudAlertRepository;
+    private final AuthService authService;
 
     public Page<FraudAlert> getFraudAlerts(
         FraudAlertSearchRequest req
@@ -115,7 +119,8 @@ public class AdminFraudAlertService {
     @Transactional
     public FraudAlert updateAlertStatus(
         UUID id,
-        UpdateFraudAlertStatusRequest req
+        UpdateFraudAlertStatusRequest req,
+        Authentication authentication
     ) {
         FraudAlert alert = fraudAlertRepository.findById(id)
             .orElseThrow(() ->
@@ -128,7 +133,10 @@ public class AdminFraudAlertService {
             req.getNewStatus()
         );
 
+        User reviewer = authService.getCurrentUser(authentication);
+
         alert.setStatus(req.getNewStatus());
+        alert.setReviewer(reviewer);
 
         if (RESOLVED_STATUSES.contains(req.getNewStatus())) {
             alert.setReviewedAt(Instant.now());
