@@ -14,10 +14,10 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 
-    @Value("${security.jwt.secret}")
+    @Value("${jwt.jwt_secret}")
     private String jwtSecret;
 
-    @Value("${security.jwt.access-expiration}")
+    @Value("${jwt.access-expiration}")
     private long accessExpiration;
 
     public String generateAccessToken(UserDetails userDetails) {
