@@ -14,6 +14,7 @@ import com.doj0.bank_management_api.account.specification.BankAccountSpecificati
 import com.doj0.bank_management_api.common.exception.custom.account.BankAccountNotFoundException;
 import com.doj0.bank_management_api.common.util.RandomNumberGenerator;
 import com.doj0.bank_management_api.customer.entity.Customer;
+import com.doj0.bank_management_api.limit.service.TransactionLimitService;
 import com.doj0.bank_management_api.security.auth.service.AuthService;
 import com.doj0.bank_management_api.security.user.entity.User;
 
@@ -29,6 +30,7 @@ public class BankAccountService {
     private final BankAccountRepository accountRepository;
 
     private final AuthService authService;
+    private final TransactionLimitService limitService;
 
     private final BankAccountMapper accountMapper;
 
@@ -84,7 +86,11 @@ public class BankAccountService {
             generateAccountNumber(), 
             currCustomer 
         );
-        return accountRepository.save(account);
+        BankAccount savedAccount = accountRepository.save(account);
+    
+        limitService.initializeLimits(savedAccount);
+
+        return savedAccount;
     }
 
 
