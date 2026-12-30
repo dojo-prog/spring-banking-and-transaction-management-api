@@ -17,21 +17,24 @@ import com.doj0.bank_management_api.security.user.entity.UserRole;
 import com.doj0.bank_management_api.security.user.enums.UserStatus;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 @Getter
-@RequiredArgsConstructor
 public class CustomUserDetails implements UserDetails {
 
-    private final User user; 
+    private final User user;
+    private final Set<GrantedAuthority> authorities;
 
-    @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        
+    public CustomUserDetails(User user) {
+        this.user = user;
+        this.authorities = loadAuthorities(user);
+    }
+
+    private static Set<GrantedAuthority> loadAuthorities(User user) {
+
         Set<GrantedAuthority> authorities = new HashSet<>();
 
         for (UserRole userRole : user.getUserRoles()) {
-            
+
             Role role = userRole.getRole();
 
             authorities.add(
@@ -53,6 +56,11 @@ public class CustomUserDetails implements UserDetails {
             }
         }
 
+        return Set.copyOf(authorities);
+    }
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
         return authorities;
     }
 
