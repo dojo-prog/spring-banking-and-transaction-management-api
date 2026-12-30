@@ -1,0 +1,2062 @@
+{
+  "info": {
+    "_postman_id": "b7c9a1e2-4d3f-4a8b-9c6e-1f2a3b4c5d6e",
+    "name": "sb_banking_and_transaction_management",
+    "description": "Postman collection for the Spring Boot Bank Management API.\n\nSetup:\n1. Ensure the API is running at {{baseUrl}} (default http://localhost:8080).\n2. Run Auth > Register Customer, then Auth > Login Customer to populate {{accessToken}} and {{customerId}}.\n3. Admin endpoints require a user with the ADMIN role. There is no seeded admin user: create one in the database or assign the ADMIN role via an existing admin, then set {{adminEmail}} and {{adminPassword}} and run Auth > Login Admin.\n4. Activate the customer and bank accounts using the Admin Customer/Account status endpoints before transacting.\n5. Deposit, Withdraw, and Transfer require the Idempotency-Key header. Each request uses {{$guid}} so every send creates a new key; hardcode the value to test replay (same 201 response) or reuse it with a different payload (409 Conflict).\n\nAll endpoints return ApiResponse<T>: { success, message, data }. Errors return ErrorResponse: { timestamp, status, error, message, fieldErrors }.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerEmail",
+      "value": "customer@dojo.com",
+      "type": "string"
+    },
+    {
+      "key": "customerUsername",
+      "value": "customer1",
+      "type": "string"
+    },
+    {
+      "key": "customerPassword",
+      "value": "testPass",
+      "type": "string"
+    },
+    {
+      "key": "customerPhoneNumber",
+      "value": "09123456789",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@dojo.com",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "testPass",
+      "type": "string"
+    },
+    {
+      "key": "staffUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "staffEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accountId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "recipientAccountId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "roleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerRoleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "permissionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "transactionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "entryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "transferId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "limitId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fraudAlertId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Register Customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.collectionVariables.set('customerEmail', 'customer' + ts + '@dojo.com');",
+                  "pm.collectionVariables.set('customerUsername', 'customer' + ts);",
+                  "pm.collectionVariables.set('customerPhoneNumber', '09' + String(ts).slice(-9));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data) {",
+                  "  pm.collectionVariables.set('customerId', res.data.id);",
+                  "  if (res.data.user) {",
+                  "    pm.collectionVariables.set('userId', res.data.user.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{customerUsername}}\",\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Doe\",\n  \"email\": \"{{customerEmail}}\",\n  \"phoneNumber\": \"{{customerPhoneNumber}}\",\n  \"dateOfBirth\": \"1990-01-15\",\n  \"address\": {\n    \"addressLine\": \"123 Main Street\",\n    \"barangay\": \"Barangay 1\",\n    \"city\": \"Manila\",\n    \"province\": \"Metro Manila\",\n    \"region\": \"NCR\"\n  },\n  \"password\": \"{{customerPassword}}\",\n  \"confirmPassword\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "description": "Registers a customer + user and assigns the CUSTOMER role. Auto-generates unique email, username and phone number. Saves customerId and userId."
+          },
+          "response": []
+        },
+        {
+          "name": "Login Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.tokens) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.tokens.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.tokens.refreshToken);",
+                  "}",
+                  "if (res.data && res.data.user) {",
+                  "  pm.collectionVariables.set('userId', res.data.user.id);",
+                  "  if (res.data.user.customer) {",
+                  "    pm.collectionVariables.set('customerId', res.data.user.customer.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Logs in with {{customerEmail}} / {{customerPassword}}. Saves accessToken, refreshToken, userId and customerId."
+          },
+          "response": []
+        },
+        {
+          "name": "Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.tokens) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.tokens.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.tokens.refreshToken);",
+                  "}",
+                  "if (res.data && res.data.user) {",
+                  "  pm.collectionVariables.set('adminUserId', res.data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Logs in as an ADMIN user. Set adminEmail/adminPassword first. Saves accessToken, refreshToken and adminUserId."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "refresh"]
+            },
+            "description": "Rotates the refresh token and returns a new access/refresh token pair. Saves both."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            },
+            "description": "Revokes the supplied refresh token."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users (Admin)",
+      "item": [
+        {
+          "name": "Admin: Register User",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.collectionVariables.set('staffUsername', 'staff' + ts);",
+                  "pm.collectionVariables.set('staffEmail', 'staff' + ts + '@dojo.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data) {",
+                  "  pm.collectionVariables.set('userId', res.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{staffUsername}}\",\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"testPass\",\n  \"confirmPassword\": \"testPass\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "users"]
+            },
+            "description": "Creates a user with no roles (requires USER_CREATE). Saves userId."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: List Users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const content = (pm.response.json().data || {}).content || [];",
+                  "if (!pm.collectionVariables.get('userId') && content.length > 0) {",
+                  "  pm.collectionVariables.set('userId', content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "users"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "ACTIVE",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires USER_READ. Query params: page, size, keyword, status (ACTIVE|LOCKED|DISABLED), sortBy (CREATED_AT|UPDATED_AT|USERNAME|EMAIL), direction (ASC|DESC)."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Get User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "users", "{{userId}}"]
+            },
+            "description": "Requires USER_READ."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Update User Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"DISABLED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "users", "{{userId}}", "status"]
+            },
+            "description": "Requires USER_UPDATE, USER_DISABLE or USER_ENABLE. newStatus: ACTIVE | LOCKED | DISABLED."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Get User Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "users", "{{userId}}", "roles"]
+            },
+            "description": "Requires USER_READ."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Roles & Permissions (Admin)",
+      "item": [
+        {
+          "name": "Admin: List Roles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const roles = pm.response.json().data || [];",
+                  "const customer = roles.find(r => r.name === 'CUSTOMER');",
+                  "if (customer) {",
+                  "  pm.collectionVariables.set('roleId', customer.id);",
+                  "  pm.collectionVariables.set('customerRoleId', customer.id);",
+                  "} else if (roles.length > 0) {",
+                  "  pm.collectionVariables.set('roleId', roles[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "roles"]
+            },
+            "description": "Requires ROLE_READ. Saves roleId (CUSTOMER role if found) and customerRoleId."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: List Permissions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const permissions = pm.response.json().data || [];",
+                  "if (permissions.length > 0) {",
+                  "  pm.collectionVariables.set('permissionId', permissions[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "permissions"]
+            },
+            "description": "Requires PERMISSION_READ. Saves permissionId from the first permission."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Assign Permission to Role",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissionId\": \"{{permissionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/roles/{{roleId}}/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "roles",
+                "{{roleId}}",
+                "permissions"
+              ]
+            },
+            "description": "Requires ROLE_PERMISSION_ASSIGN. {id} is the role ID. Returns 409 if already assigned."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Remove Permission from Role",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissionId\": \"{{permissionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/roles/{{roleId}}/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "roles",
+                "{{roleId}}",
+                "permissions"
+              ]
+            },
+            "description": "Requires ROLE_PERMISSION_REVOKE. DELETE with a JSON body. {id} is the role ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Assign Role to User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/roles/{{roleId}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "roles", "{{roleId}}", "users"]
+            },
+            "description": "Requires USER_ROLE_ASSIGN. {id} is the role ID, userId is in the body."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Remove Role from User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/roles/{{roleId}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "roles", "{{roleId}}", "users"]
+            },
+            "description": "Requires USER_ROLE_REVOKE. DELETE with a JSON body. {id} is the role ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "Update My Address (Customer)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"addressLine\": \"456 Updated Avenue\",\n  \"barangay\": \"Barangay 2\",\n  \"city\": \"Quezon City\",\n  \"province\": \"Metro Manila\",\n  \"region\": \"NCR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customers/me/address",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "customers", "me", "address"]
+            },
+            "description": "Requires ROLE_CUSTOMER. Updates the authenticated customer's address."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: List Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/customers?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "customers"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING_VERIFICATION",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires CUSTOMER_READ. status: PENDING_VERIFICATION|ACTIVE|SUSPENDED|CLOSED. sortBy: CREATED_AT|NAME."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Get Customer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/customers/{{customerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "customers", "{{customerId}}"]
+            },
+            "description": "Requires CUSTOMER_READ."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Update Customer Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/customers/{{customerId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "customers",
+                "{{customerId}}",
+                "status"
+              ]
+            },
+            "description": "Requires CUSTOMER_UPDATE, CUSTOMER_VERIFY, CUSTOMER_SUSPEND or CUSTOMER_CLOSE. newStatus: ACTIVE|SUSPENDED|CLOSED (service enforces transitions). Activating a customer sets their accounts ACTIVE."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Accounts",
+      "item": [
+        {
+          "name": "Create Bank Account (Customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data) {",
+                  "  pm.collectionVariables.set('accountId', res.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts"]
+            },
+            "description": "Requires ROLE_CUSTOMER + ACCOUNT_CREATE. No body. New account starts with status PENDING and balance 0. Saves accountId."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Recipient Bank Account (Customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data) {",
+                  "  pm.collectionVariables.set('recipientAccountId', res.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts"]
+            },
+            "description": "Creates a second account for the authenticated customer to use as recipientAccountId. Saves recipientAccountId. Max 3 accounts per customer."
+          },
+          "response": []
+        },
+        {
+          "name": "List Customer Bank Accounts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const list = pm.response.json().data || [];",
+                  "if (!pm.collectionVariables.get('accountId') && list.length > 0) {",
+                  "  pm.collectionVariables.set('accountId', list[0].id);",
+                  "}",
+                  "if (!pm.collectionVariables.get('recipientAccountId') && list.length > 1) {",
+                  "  pm.collectionVariables.set('recipientAccountId', list[1].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts"]
+            },
+            "description": "Requires ROLE_CUSTOMER + ACCOUNT_READ. Lists the authenticated customer's accounts."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Customer Bank Account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{accountId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{accountId}}"]
+            },
+            "description": "Requires ROLE_CUSTOMER + ACCOUNT_READ."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: List Bank Accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/accounts?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "accounts"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "customerId",
+                  "value": "{{customerId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true
+                },
+                {
+                  "key": "minBalance",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "maxBalance",
+                  "value": "1000000",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires ACCOUNT_READ. status: PENDING|ACTIVE|FROZEN|CLOSED. sortBy: CREATED_AT|UPDATED_AT|BALANCE."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Get Bank Account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/accounts/{{accountId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "accounts", "{{accountId}}"]
+            },
+            "description": "Requires ACCOUNT_READ."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Update Bank Account Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/accounts/{{accountId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "accounts",
+                "{{accountId}}",
+                "status"
+              ]
+            },
+            "description": "Requires ACCOUNT_UPDATE, ACCOUNT_FREEZE, ACCOUNT_UNFREEZE or ACCOUNT_CLOSE. newStatus: ACTIVE|FROZEN|CLOSED (service enforces transitions). Use this to activate accountId."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Activate Recipient Bank Account",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/accounts/{{recipientAccountId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "accounts",
+                "{{recipientAccountId}}",
+                "status"
+              ]
+            },
+            "description": "Same as Update Bank Account Status, targeting recipientAccountId so the transfer recipient is ACTIVE."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "Deposit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data) {",
+                  "  pm.collectionVariables.set('transactionId', res.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{accountId}}\",\n  \"amount\": 1000.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions/deposit",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions", "deposit"]
+            },
+            "description": "Requires ROLE_CUSTOMER + DEPOSIT_CREATE. Idempotency-Key header is required (max 255 chars). Each send uses a new {{$guid}}; hardcode the header value to test replay (identical 201) or reuse with a changed payload (409). Account must be ACTIVE. Saves transactionId."
+          },
+          "response": []
+        },
+        {
+          "name": "Withdraw",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data) {",
+                  "  pm.collectionVariables.set('transactionId', res.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{accountId}}\",\n  \"amount\": 100.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions/withdraw",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions", "withdraw"]
+            },
+            "description": "Requires ROLE_CUSTOMER + WITHDRAWAL_CREATE. Idempotency-Key required. Requires sufficient balance and ACTIVE account. Saves transactionId."
+          },
+          "response": []
+        },
+        {
+          "name": "Transfer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data) {",
+                  "  pm.collectionVariables.set('transactionId', res.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{accountId}}\",\n  \"recipientAccountId\": \"{{recipientAccountId}}\",\n  \"amount\": 50.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions/transfer",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions", "transfer"]
+            },
+            "description": "Requires ROLE_CUSTOMER + TRANSFER_CREATE. Idempotency-Key required. Both accounts must be ACTIVE, accountId must belong to the customer, accounts must differ, and balance must be sufficient. Saves transactionId."
+          },
+          "response": []
+        },
+        {
+          "name": "List Customer Transactions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const content = (pm.response.json().data || {}).content || [];",
+                  "if (content.length > 0) {",
+                  "  pm.collectionVariables.set('transactionId', content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "DEPOSIT",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "POSTED",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires ROLE_CUSTOMER + TRANSACTION_READ. type: DEPOSIT|WITHDRAWAL|TRANSFER|REVERSAL. status: PENDING|POSTED|FAILED|REVERSED. sortBy: CREATED_AT|POSTED_AT."
+          },
+          "response": []
+        },
+        {
+          "name": "List Customer Ledger Entries",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const content = (pm.response.json().data || {}).content || [];",
+                  "if (content.length > 0) {",
+                  "  pm.collectionVariables.set('entryId', content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/entries?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "entries"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "transactionId",
+                  "value": "{{transactionId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "accountId",
+                  "value": "{{accountId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "CREDIT",
+                  "disabled": true
+                },
+                {
+                  "key": "minAmount",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "maxAmount",
+                  "value": "1000000",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires ROLE_CUSTOMER + LEDGER_ENTRY_READ. type: DEBIT|CREDIT. sortBy: CREATED_AT|AMOUNT. Saves entryId."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin - Transactions & Entries",
+      "item": [
+        {
+          "name": "Admin: List Transactions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/transactions?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "transactions"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "DEPOSIT",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "POSTED",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires LEDGER_TRANSACTION_READ. Same query params as customer transactions."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Get Transaction",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/transactions/{{transactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "transactions",
+                "{{transactionId}}"
+              ]
+            },
+            "description": "Requires LEDGER_TRANSACTION_READ."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: List Entries",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const content = (pm.response.json().data || {}).content || [];",
+                  "if (content.length > 0) {",
+                  "  pm.collectionVariables.set('entryId', content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/entries?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "entries"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "transactionId",
+                  "value": "{{transactionId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "accountId",
+                  "value": "{{accountId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "CREDIT",
+                  "disabled": true
+                },
+                {
+                  "key": "minAmount",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "maxAmount",
+                  "value": "1000000",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires LEDGER_ENTRY_READ. Saves entryId."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Get Entry",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/entries/{{entryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "entries", "{{entryId}}"]
+            },
+            "description": "Requires LEDGER_ENTRY_READ."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Transfers",
+      "item": [
+        {
+          "name": "List Customer Transfers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const content = (pm.response.json().data || {}).content || [];",
+                  "if (content.length > 0) {",
+                  "  pm.collectionVariables.set('transferId', content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transfers?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transfers"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ledgerTransactionId",
+                  "value": "{{transactionId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "senderAccountId",
+                  "value": "{{accountId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "recipientAccountId",
+                  "value": "{{recipientAccountId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "COMPLETED",
+                  "disabled": true
+                },
+                {
+                  "key": "minAmount",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "maxAmount",
+                  "value": "1000000",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires ROLE_CUSTOMER + TRANSFER_READ. status: PENDING|PROCESSING|COMPLETED|FAILED|REJECTED|CANCELLED|ON_HOLD. sortBy: CREATED_AT|COMPLETED_AT|AMOUNT. Saves transferId."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Customer Transfer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transfers/{{transferId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transfers", "{{transferId}}"]
+            },
+            "description": "Requires ROLE_CUSTOMER + TRANSFER_READ."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: List Transfers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const content = (pm.response.json().data || {}).content || [];",
+                  "if (content.length > 0) {",
+                  "  pm.collectionVariables.set('transferId', content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/transfers?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "transfers"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ledgerTransactionId",
+                  "value": "{{transactionId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "senderAccountId",
+                  "value": "{{accountId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "recipientAccountId",
+                  "value": "{{recipientAccountId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "COMPLETED",
+                  "disabled": true
+                },
+                {
+                  "key": "minAmount",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "maxAmount",
+                  "value": "1000000",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires TRANSFER_READ. Saves transferId."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Get Transfer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/transfers/{{transferId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "transfers", "{{transferId}}"]
+            },
+            "description": "Requires TRANSFER_READ."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Transaction Limits (Admin)",
+      "item": [
+        {
+          "name": "Admin: List Transaction Limits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const content = (pm.response.json().data || {}).content || [];",
+                  "if (content.length > 0) {",
+                  "  pm.collectionVariables.set('limitId', content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/transaction-limits?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "transaction-limits"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "accountId",
+                  "value": "{{accountId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "DEPOSIT",
+                  "disabled": true
+                },
+                {
+                  "key": "period",
+                  "value": "DAILY",
+                  "disabled": true
+                },
+                {
+                  "key": "enabled",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "minAmount",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "maxAmount",
+                  "value": "1000000",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires TRANSACTION_LIMIT_READ. type: DEPOSIT|WITHDRAWAL|TRANSFER. period: PER_TRANSACTION|DAILY|WEEKLY|MONTHLY. sortBy: CREATED_AT|UPDATED_AT|LIMIT_AMOUNT. Saves limitId."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Get Transaction Limit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/transaction-limits/{{limitId}}",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "transaction-limits",
+                "{{limitId}}"
+              ]
+            },
+            "description": "Requires TRANSACTION_LIMIT_READ."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Update Transaction Limit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data) {",
+                  "  pm.collectionVariables.set('limitId', res.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{accountId}}\",\n  \"type\": \"DEPOSIT\",\n  \"limitAmount\": 100000.00,\n  \"period\": \"DAILY\",\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/transaction-limits",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "transaction-limits"]
+            },
+            "description": "Requires TRANSACTION_LIMIT_UPDATE. Finds the existing limit by (accountId, type, period) and updates limitAmount/enabled. Saves limitId."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Fraud Alerts (Admin)",
+      "item": [
+        {
+          "name": "Admin: List Fraud Alerts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const content = (pm.response.json().data || {}).content || [];",
+                  "if (content.length > 0) {",
+                  "  pm.collectionVariables.set('fraudAlertId', content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/fraud-alerts?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "fraud-alerts"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "accountId",
+                  "value": "{{accountId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "transactionId",
+                  "value": "{{transactionId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "fraudRuleId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ruleType",
+                  "value": "LARGE_TRANSACTION",
+                  "disabled": true
+                },
+                {
+                  "key": "riskLevel",
+                  "value": "HIGH",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "OPEN",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "CREATED_AT",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires FRAUD_ALERT_READ. ruleType: LARGE_TRANSACTION|RAPID_TRANSACTIONS|FREQUENT_WITHDRAWALS|FAILED_ATTEMPTS|FLAGGED_RECIPIENT. riskLevel: LOW|MEDIUM|HIGH|CRITICAL. status: OPEN|UNDER_REVIEW|CONFIRMED|FALSE_POSITIVE|DISMISSED. sortBy: CREATED_AT|REVIEWED_AT. Saves fraudAlertId."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Get Fraud Alert",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/fraud-alerts/{{fraudAlertId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "fraud-alerts", "{{fraudAlertId}}"]
+            },
+            "description": "Requires FRAUD_ALERT_READ."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: Update Fraud Alert Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/fraud-alerts/{{fraudAlertId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "fraud-alerts",
+                "{{fraudAlertId}}",
+                "status"
+              ]
+            },
+            "description": "Requires FRAUD_ALERT_INVESTIGATE or FRAUD_ALERT_RESOLVE. newStatus: OPEN|UNDER_REVIEW|CONFIRMED|FALSE_POSITIVE|DISMISSED. Sets reviewer and reviewedAt when resolved."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
