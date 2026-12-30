@@ -19,6 +19,11 @@
       "name": "app.seed.role-permissions-enabled",
       "type": "java.lang.String",
       "description": "A description for 'app.seed.role-permissions-enabled'"
+    },
+    {
+      "name": "app.seed.users-enabled",
+      "type": "java.lang.String",
+      "description": "A description for 'app.seed.users-enabled'"
     }
   ]
 }

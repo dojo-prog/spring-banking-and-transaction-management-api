@@ -45,3 +45,4 @@ jwt:
 app:
   seed:
     role-permissions-enabled: true
+    users-enabled: true
