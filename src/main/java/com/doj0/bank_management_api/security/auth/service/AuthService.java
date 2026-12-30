@@ -7,9 +7,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import com.doj0.bank_management_api.common.exception.custom.user.UserNotFoundException;
 import com.doj0.bank_management_api.security.auth.dto.request.LoginRequest;
 import com.doj0.bank_management_api.security.auth.dto.request.RefreshTokenRequest;
 import com.doj0.bank_management_api.security.auth.dto.response.AuthResponse;
@@ -38,6 +38,7 @@ public class AuthService {
 
     private final UserMapper userMapper;
 
+    @Transactional
     public User getCurrentUser(
         Authentication authentication
     ) {
@@ -55,17 +56,17 @@ public class AuthService {
             .trim()
             .toLowerCase(Locale.ROOT);
 
+        User userByEmail = userRepository.findByEmail(email)
+            .orElseThrow(() -> 
+                new UsernameNotFoundException(email)
+            );
+
         authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(
-                email, 
+                userByEmail.getUsername(), 
                 req.getPassword()
             )
         );
-
-        User userByEmail = userRepository.findByEmail(email)
-            .orElseThrow(() -> 
-                new UserNotFoundException(email)
-            );
 
         CustomUserDetails userDetails = 
             (CustomUserDetails) userDetailsService
