@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,7 +19,6 @@ import com.doj0.bank_management_api.transaction.dto.request.TransactionSearchReq
 import com.doj0.bank_management_api.transaction.dto.request.TransferRequest;
 import com.doj0.bank_management_api.transaction.dto.request.WithdrawalRequest;
 import com.doj0.bank_management_api.transaction.dto.response.LedgerTransactionResponse;
-import com.doj0.bank_management_api.transaction.entity.LedgerTransaction;
 import com.doj0.bank_management_api.transaction.mappers.LedgerTransactionMapper;
 import com.doj0.bank_management_api.transaction.service.TransactionService;
 
@@ -38,15 +38,16 @@ public class TransactionController {
     public ResponseEntity<ApiResponse<LedgerTransactionResponse>>
         deposit(
             Authentication authentication,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody DepositRequest req
         ) {
-        LedgerTransaction transaction = transactionService
-            .deposit(authentication, req);
+        LedgerTransactionResponse transaction = transactionService
+            .deposit(authentication, idempotencyKey, req);
 
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.success(
                 "Deposit processed successfully",
-                transactionMapper.toResponse(transaction)
+                transaction
             ));
     }
 
@@ -55,15 +56,16 @@ public class TransactionController {
     public ResponseEntity<ApiResponse<LedgerTransactionResponse>>
         withdraw(
             Authentication authentication,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody WithdrawalRequest req
         ) {
-        LedgerTransaction transaction = transactionService
-            .withdraw(authentication, req);
+        LedgerTransactionResponse transaction = transactionService
+            .withdraw(authentication, idempotencyKey, req);
 
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.success(
                 "Withdrawal processed successfully",
-                transactionMapper.toResponse(transaction)
+                transaction
             ));
     }
 
@@ -72,15 +74,16 @@ public class TransactionController {
     public ResponseEntity<ApiResponse<LedgerTransactionResponse>>
         transfer(
             Authentication authentication,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody TransferRequest req
         ) {
-        LedgerTransaction transaction = transactionService
-            .transfer(authentication, req);
+        LedgerTransactionResponse transaction = transactionService
+            .transfer(authentication, idempotencyKey, req);
 
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.success(
                 "Transfer processed successfully",
-                transactionMapper.toResponse(transaction)
+                transaction
             ));
     }
 

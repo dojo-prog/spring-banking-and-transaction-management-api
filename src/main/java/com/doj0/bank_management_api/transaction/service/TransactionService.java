@@ -2,6 +2,7 @@ package com.doj0.bank_management_api.transaction.service;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,6 +23,10 @@ import com.doj0.bank_management_api.common.exception.custom.account.BankAccountN
 import com.doj0.bank_management_api.common.exception.custom.account.InsufficientFundsException;
 import com.doj0.bank_management_api.common.exception.custom.transfer.SelfTransferNotAllowedException;
 import com.doj0.bank_management_api.fraud.service.FraudDetectionService;
+import com.doj0.bank_management_api.idempotency.entity.IdempotencyKey;
+import com.doj0.bank_management_api.idempotency.enums.IdempotencyOperation;
+import com.doj0.bank_management_api.idempotency.enums.IdempotencyStatus;
+import com.doj0.bank_management_api.idempotency.service.IdempotencyService;
 import com.doj0.bank_management_api.limit.enums.TransactionLimitType;
 import com.doj0.bank_management_api.limit.service.TransactionLimitService;
 import com.doj0.bank_management_api.security.auth.service.AuthService;
@@ -30,6 +35,7 @@ import com.doj0.bank_management_api.transaction.dto.request.DepositRequest;
 import com.doj0.bank_management_api.transaction.dto.request.TransactionSearchRequest;
 import com.doj0.bank_management_api.transaction.dto.request.TransferRequest;
 import com.doj0.bank_management_api.transaction.dto.request.WithdrawalRequest;
+import com.doj0.bank_management_api.transaction.dto.response.LedgerTransactionResponse;
 import com.doj0.bank_management_api.transaction.entity.LedgerEntry;
 import com.doj0.bank_management_api.transaction.entity.LedgerTransaction;
 import com.doj0.bank_management_api.transaction.enums.LedgerEntryType;
@@ -52,6 +58,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TransactionService {
 
+    private static final int CREATED_STATUS = 201;
+
     private final LedgerTransactionRepository transactionRepository;
     private final LedgerEntryRepository entryRepository;
     private final BankAccountRepository accountRepository;
@@ -60,19 +68,35 @@ public class TransactionService {
     private final AuthService authService;
     private final TransactionLimitService limitService;
     private final FraudDetectionService fraudDetectionService;
+    private final IdempotencyService idempotencyService;
 
     private final LedgerTransactionMapper transactionMapper;
     private final LedgerEntryMapper entryMapper;
     private final FundTransferMapper fundTransferMapper;
 
     @Transactional
-    public LedgerTransaction deposit(
+    public LedgerTransactionResponse deposit(
         Authentication authentication,
+        String idempotencyKey,
+        DepositRequest req
+    ) {
+        User user = authService.getCurrentUser(authentication);
+
+        return executeIdempotent(
+            user,
+            IdempotencyOperation.DEPOSIT,
+            idempotencyKey,
+            req,
+            () -> processDeposit(user, req)
+        );
+    }
+
+    private LedgerTransaction processDeposit(
+        User user,
         DepositRequest req
     ) {
         validateAmount(req.getAmount());
 
-        User user = authService.getCurrentUser(authentication);
         BankAccount account = getOwnedAccountForUpdate(
             req.getAccountId(),
             user.getCustomer().getId()
@@ -122,13 +146,28 @@ public class TransactionService {
     }
 
     @Transactional
-    public LedgerTransaction withdraw(
+    public LedgerTransactionResponse withdraw(
         Authentication authentication,
+        String idempotencyKey,
+        WithdrawalRequest req
+    ) {
+        User user = authService.getCurrentUser(authentication);
+
+        return executeIdempotent(
+            user,
+            IdempotencyOperation.WITHDRAWAL,
+            idempotencyKey,
+            req,
+            () -> processWithdraw(user, req)
+        );
+    }
+
+    private LedgerTransaction processWithdraw(
+        User user,
         WithdrawalRequest req
     ) {
         validateAmount(req.getAmount());
 
-        User user = authService.getCurrentUser(authentication);
         BankAccount account = getOwnedAccountForUpdate(
             req.getAccountId(),
             user.getCustomer().getId()
@@ -181,8 +220,24 @@ public class TransactionService {
     }
 
     @Transactional
-    public LedgerTransaction transfer(
+    public LedgerTransactionResponse transfer(
         Authentication authentication,
+        String idempotencyKey,
+        TransferRequest req
+    ) {
+        User user = authService.getCurrentUser(authentication);
+
+        return executeIdempotent(
+            user,
+            IdempotencyOperation.TRANSFER,
+            idempotencyKey,
+            req,
+            () -> processTransfer(user, req)
+        );
+    }
+
+    private LedgerTransaction processTransfer(
+        User user,
         TransferRequest req
     ) {
         validateAmount(req.getAmount());
@@ -191,7 +246,6 @@ public class TransactionService {
             throw new SelfTransferNotAllowedException(req.getAccountId());
         }
 
-        User user = authService.getCurrentUser(authentication);
         UUID customerId = user.getCustomer().getId();
 
         BankAccount userAccount;
@@ -320,6 +374,46 @@ public class TransactionService {
 
 
     // Helpers
+
+    private LedgerTransactionResponse executeIdempotent(
+        User user,
+        IdempotencyOperation operation,
+        String idempotencyKey,
+        Object request,
+        Supplier<LedgerTransaction> action
+    ) {
+        String requestHash = idempotencyService.generateHash(request);
+
+        IdempotencyKey record = idempotencyService.reserve(
+            user.getId(),
+            operation.name(),
+            idempotencyKey,
+            requestHash
+        );
+
+        if (record.getStatus() == IdempotencyStatus.COMPLETED) {
+            return idempotencyService.getCachedResponse(
+                record,
+                LedgerTransactionResponse.class
+            );
+        }
+
+        LedgerTransaction transaction = action.get();
+
+        transactionRepository.flush();
+
+        LedgerTransactionResponse response =
+            transactionMapper.toResponse(transaction);
+
+        idempotencyService.complete(
+            record,
+            response,
+            CREATED_STATUS,
+            transaction.getId()
+        );
+
+        return response;
+    }
 
     private void validateAmount(BigDecimal amount) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {

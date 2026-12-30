@@ -4,6 +4,7 @@ import com.doj0.bank_management_api.common.exception.custom.*;
 import com.doj0.bank_management_api.common.exception.custom.account.*;
 import com.doj0.bank_management_api.common.exception.custom.customer.*;
 import com.doj0.bank_management_api.common.exception.custom.fraud.*;
+import com.doj0.bank_management_api.common.exception.custom.idempotency.*;
 import com.doj0.bank_management_api.common.exception.custom.limit.*;
 import com.doj0.bank_management_api.common.exception.custom.role.*;
 import com.doj0.bank_management_api.common.exception.custom.transaction.*;
@@ -137,6 +138,9 @@ public class DatabaseExceptionTranslator {
                     new InvalidFraudRiskLevelException(fallback);
                 case "chk_fraud_alert_status" ->
                     new InvalidFraudAlertStatusException(fallback);
+
+                case "uk_idempotency_user_operation_key" ->
+                    new IdempotencyKeyConflictException();
 
                 case "uk_role_name" ->
                     new RoleAlreadyExistsException(value(values, 0));
